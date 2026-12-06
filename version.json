@@ -1,7 +1,8 @@
 {
-  "version": "5.3",
-  "url": "https://github.com/72mifka11/Dinary/raw/main/Dinary_v5.3.0_1796589693129.apk",
+  "version": "6.0",
+  "url": "https://github.com/72mifka11/Dinary/releases/latest/download/Dinary.apk",
   "notes": [
-    "Новая тема «Закат»"
+    "Окно входа и регистрации при запуске",
+    "Новая иконка и название Dinary"
   ]
 }
