@@ -1,10 +1,12 @@
 name: Build APK
 
+# Достаточно загрузить в репозиторий ОДИН файл: Dinary-capacitor.zip (в нём приложение, версия и список изменений).
+# Всё остальное (APK, релиз, version.json) делается автоматически.
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["Dinary-capacitor*.zip", "index.html"]
+    paths: ["Dinary-capacitor*.zip"]
 
 permissions:
   contents: write
@@ -14,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -24,9 +28,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Распаковать проект
+      - name: Распаковать проект (берётся последний загруженный архив)
         run: |
-          ZIP=$(ls Dinary-capacitor*.zip 2>/dev/null | sed -E 's/^(.*_([0-9]+)\.zip)$/\2 \1/; t; s/^/0 /' | sort -n | tail -1 | cut -d' ' -f2-)
+          ZIP=""; BEST=0
+          for f in Dinary-capacitor*.zip; do
+            [ -f "$f" ] || continue
+            T=$(git log -1 --format=%ct -- "$f")
+            if [ "${T:-0}" -ge "$BEST" ]; then BEST=${T:-0}; ZIP="$f"; fi
+          done
           if [ -z "$ZIP" ]; then echo "ERROR: в репозитории нет архива Dinary-capacitor*.zip"; ls -la; exit 1; fi
           echo "Архив: $ZIP"
           unzip -oq "$ZIP" -d work
@@ -39,17 +48,9 @@ jobs:
           echo "v=$V" >> "$GITHUB_OUTPUT"
           echo "Версия: $V"
 
-      - name: Подставить index.html и мост для виджета
+      - name: Мост для виджета (index.html берётся из архива)
         working-directory: work/Dinary-cap
-        run: |
-          mkdir -p www
-          if [ -f "$GITHUB_WORKSPACE/index.html" ] && grep -q '</body>' "$GITHUB_WORKSPACE/index.html" && grep -q "const APP_VER=\"${{ steps.ver.outputs.v }}\"" "$GITHUB_WORKSPACE/index.html"; then
-            echo "Беру index.html из репозитория"
-            cp "$GITHUB_WORKSPACE/index.html" www/index.html
-          else
-            echo "::warning::index.html в репозитории битый или другой версии, беру index.html из архива"
-          fi
-          python3 tools/inject.py
+        run: python3 tools/inject.py
 
       - name: Установить Capacitor
         working-directory: work/Dinary-cap
@@ -75,12 +76,47 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
-      - name: Переименовать APK
-        run: cp work/Dinary-cap/android/app/build/outputs/apk/release/app-release.apk Dinary.apk
+      - name: Переименовать APK и собрать список изменений
+        run: |
+          cp work/Dinary-cap/android/app/build/outputs/apk/release/app-release.apk Dinary.apk
+          if [ -f work/Dinary-cap/release-notes.txt ]; then
+            sed -e 's/\r$//' -e '/^[[:space:]]*$/d' -e 's/^/- /' work/Dinary-cap/release-notes.txt > notes.md
+          else
+            echo "- Обновление приложения" > notes.md
+          fi
+          cat notes.md
 
       - name: Выложить в Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}-${{ github.run_number }}
           name: Dinary ${{ steps.ver.outputs.v }} (сборка ${{ github.run_number }})
+          body_path: notes.md
           files: Dinary.apk
+
+      - name: Обновить version.json (после того как APK уже в релизе)
+        env:
+          VER: ${{ steps.ver.outputs.v }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          notes = []
+          for l in open("notes.md", encoding="utf-8"):
+              l = l.strip()
+              if l.startswith("- "):
+                  l = l[2:]
+              if l:
+                  notes.append(l)
+          d = {"version": os.environ["VER"],
+               "url": "https://github.com/%s/releases/latest/download/Dinary.apk" % os.environ["REPO"],
+               "notes": notes[:8]}
+          open("version.json", "w", encoding="utf-8").write(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          if git diff --cached --quiet; then echo "version.json без изменений"; else
+            git commit -m "version.json: ${VER}"
+            git push
+          fi
