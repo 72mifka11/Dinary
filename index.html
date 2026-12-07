@@ -354,6 +354,8 @@ a.gmi i{background:var(--acc);color:var(--on)}
 .ub{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--acc);color:var(--on);font-size:14px;font-weight:700;line-height:1.25;cursor:pointer;animation:fade .6s cubic-bezier(.22,1,.36,1) both}
 .ub[hidden]{display:none}.ub span{flex:1}.ub small{font-weight:500;opacity:.85;font-size:12px}
 .ub button{flex:none;border:0;background:rgba(0,0,0,.2);color:inherit;border-radius:9px;width:30px;height:30px;font:600 18px inherit;font-family:inherit}
+.rg{flex:none;flex-wrap:nowrap;gap:4px}
+.rg i{min-width:28px;height:28px;font-size:15px}
 .cres{margin-top:12px}
 .cres .gsum{margin:0 0 10px}
 .cres .abr b{text-align:right}
@@ -508,11 +510,12 @@ return `<div class="wk"><button class="ar" data-w="-1" aria-label="Предыд�
 function daysBar(){return '<div class="chips days"><i class="ind"></i>'+[1,2,3,4,5].map(d=>{const x=new Date();x.setDate(x.getDate()+offOf(d));return `<button class="chip${d===sel?" on":""}" data-d="${d}"><span>${SH[d]}<small>${x.getDate()}</small></span></button>`}).join("")+"</div>"}
 function list(){if(wv==="hw")return hwView();if(wv==="gr")return grView();
 const ls=lessons(sel),n=new Date(),m=n.getHours()*60+n.getMinutes(),isT=wk===0&&n.getDay()===sel;
-let h=weekBar()+daysBar();
+let h=weekBar()+daysBar();const used=new Set();
 if(!ls.length)return h+'<div class="empty">В этот день уроков нет</div>';
 ls.forEach((x,i)=>{if(i){const g=x.a-ls[i-1].b;if(g>0)h+=`<div class="brk">перемена ${g} мин</div>`}
+const gk=tk(x.sub||x.s),giso=x.key.split("|")[0];let gh="";if(!x.cx&&!used.has(gk)){const ga=(S.gd[gk]||[]).filter(z=>z[0]===giso);if(ga.length){used.add(gk);gh='<div class="gch rg">'+ga.map(z=>z[1]?`<i class="g${z[1]}">${z[1]}</i>`:'<i class="gn0">Н</i>').join("")+"</div>"}}
 const ic=icon(x),nm=x.cx?`<s class="old">${ic?ic+" ":""}${esc(x.s)}</s><div class="subn">Урок отменён<em>отмена</em></div>`:x.sub?`<s class="old">${ic?ic+" ":""}${esc(x.s)}</s><div class="subn">${esc(x.sub)}<em>замена</em></div>`:`${ic?ic+" ":""}${esc(x.s)}`;
-h+=`<div class="lw${openN===x.n?" open":""}" data-o="${x.n}"><div class="row${isT&&m>=x.a&&m<x.b&&!x.cx?" cur":""}${x.cx?" cxl":""}"><div class="num">${x.n}</div><div class="tm">${x.ta}–${x.tb}</div><div class="nm">${nm}</div><div class="rm">${esc(room(x.r))}</div><span class="krb on${x.kr?"":" hid"}" data-kb="${x.n}">КР</span></div><div class="ex"><div class="exi"><div class="exp"><div class="tl"><small>Учитель</small><div class="tn">${x.tc?esc(x.tc):"не указан"}</div></div>${x.hw?`<div class="tl"><small>Домашнее задание</small><div class="hw">${esc(x.hw)}</div></div><button class="krw" data-cpl="${x.n}" style="margin-bottom:8px">Скопировать ДЗ</button>`:""}<button class="krw${x.kr?" on":""}" data-kr="${x.n}">${x.kr?"Снять метку КР":"Добавить КР"}</button></div></div></div></div>`});return h}
+h+=`<div class="lw${openN===x.n?" open":""}" data-o="${x.n}"><div class="row${isT&&m>=x.a&&m<x.b&&!x.cx?" cur":""}${x.cx?" cxl":""}"><div class="num">${x.n}</div><div class="tm">${x.ta}–${x.tb}</div><div class="nm">${nm}</div>${gh}<div class="rm">${esc(room(x.r))}</div><span class="krb on${x.kr?"":" hid"}" data-kb="${x.n}">КР</span></div><div class="ex"><div class="exi"><div class="exp"><div class="tl"><small>Учитель</small><div class="tn">${x.tc?esc(x.tc):"не указан"}</div></div>${x.hw?`<div class="tl"><small>Домашнее задание</small><div class="hw">${esc(x.hw)}</div></div><button class="krw" data-cpl="${x.n}" style="margin-bottom:8px">Скопировать ДЗ</button>`:""}<button class="krw${x.kr?" on":""}" data-kr="${x.n}">${x.kr?"Снять метку КР":"Добавить КР"}</button></div></div></div></div>`});return h}
 
 const dd=(l,k,o,v)=>`<div class="ctl">${l}<div class="dd"><button class="ddb" data-ddt="1"><span>${o.find(x=>x[0]===v)[1]}</span><svg viewBox="0 0 12 8" width="12" height="8"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="ddl">${o.map(x=>`<button data-ddk="${k}" data-ddv="${x[0]}" class="${x[0]===v?"on":""}">${x[1]}</button>`).join("")}</div></div></div>`;
 const KEYS=["c1","c2","tx","bgL","bgD","acL","acD","rad","op","fs","fxk"];
@@ -856,10 +859,10 @@ function bkBlock(){return '<div class="sec">Резервная копия</div><
 document.addEventListener("click",async e=>{const c=e.target.closest("#bkcode");if(!c||!bkCode)return;const ok=await copyTxt(bkCode),s=c.parentNode.querySelector("small");if(s)s.textContent=ok?"Скопировано ✓":"Не удалось скопировать";setTimeout(()=>{const x=document.querySelector(".bkc small");if(x)x.textContent=bkCode.length+" симв. · нажми, чтобы скопировать"},1600)});
 
 // ---------- обновления приложения (для APK: проверка новой версии и скачивание) ----------
-const APP_VER="6.2";
+const APP_VER="6.3";
 const GH="72mifka11/Dinary"; // репозиторий: новая версия ищется в его последнем релизе (Releases)
 const UPD_URL="https://raw.githubusercontent.com/72mifka11/Dinary/main/version.json"; // запасной источник
-const NEWS=["Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
+const NEWS=["Оценки прямо в списке уроков: справа от предмета, за выбранный день","Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
 let UP={auto:1,last:0,found:null,seen:""};try{Object.assign(UP,JSON.parse(localStorage.getItem("sw-upd")||"{}"))}catch(e){}
 const saveUP=()=>{try{localStorage.setItem("sw-upd",JSON.stringify(UP))}catch(e){}};
 let upSt={k:"idle",m:"",v:"",dl:"",notes:[]},UB=null,UBH=0;
@@ -1005,9 +1008,4 @@ else if(t.id==="sbq"){$("sbo").innerHTML=sbList(t.value)}
 else if(t.id==="clipf"){clearTimeout(t._t);const v=t.value;if(v.length>=40)t._t=setTimeout(()=>runImport(v),350)}
 else if(t.id==="bkp"){bkPw=t.value}
 else if(t.id==="bki"){bkIn=t.value}
-else if(t.id==="uurl"){UP.url=t.value.trim();saveUP()}
-else if(t.id==="ctg"){cT=Math.round(+t.value*10)/10;$("ctv").textContent=f1(cT);$("cres").innerHTML=calcHtml();
-document.querySelectorAll("[data-ct]").forEach(b=>b.classList.toggle("on",+b.dataset.ct===cT))}
-else if(t.dataset.k){S.cfg[t.dataset.k]=t.type==="range"?+t.value:t.value;save();cfg();tick()}
-else if(t.dataset.f){const x=S.sched[sel][+t.dataset.i];x[t.dataset.f]=t.value;save();tick()}});
-document.addEventLis
+else if(t.id=
