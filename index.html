@@ -348,6 +348,12 @@ a.gmi i{background:var(--acc);color:var(--on)}
 .tabs.t4::before{width:calc((100% - 26px)/4)}
 .tabs.t4 button{font-size:13px;padding:9px 2px}
 .tabs button.bd::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#c4443a}
+.gch i.gn0{background:var(--line);color:var(--mute)}
+.gr.tdy{border-color:var(--acc)}
+.gr .abr .gch{justify-content:flex-end}
+.ub{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--acc);color:var(--on);font-size:14px;font-weight:700;line-height:1.25;cursor:pointer;animation:fade .6s cubic-bezier(.22,1,.36,1) both}
+.ub[hidden]{display:none}.ub span{flex:1}.ub small{font-weight:500;opacity:.85;font-size:12px}
+.ub button{flex:none;border:0;background:rgba(0,0,0,.2);color:inherit;border-radius:9px;width:30px;height:30px;font:600 18px inherit;font-family:inherit}
 .cres{margin-top:12px}
 .cres .gsum{margin:0 0 10px}
 .cres .abr b{text-align:right}
@@ -356,6 +362,7 @@ a.gmi i{background:var(--acc);color:var(--on)}
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-t"><b><span style="--i:0">M</span><span style="--i:1">i</span><span style="--i:2">f</span><span style="--i:3">k</span><span style="--i:4">a</span></b><em><span style="--i:5">P</span><span style="--i:6">r</span><span style="--i:7">o</span><span style="--i:8">d</span><span style="--i:9">.</span></em></div><div class="sp-l"></div></div></div>
+<div class="ub" id="ub" hidden></div>
 <div class="card" id="card">
   <div id="fx" aria-hidden="true"></div>
   <div id="L"><div class="k"><span class="dot"></span><span id="ttl"></span></div>
@@ -413,7 +420,7 @@ function cleanMarks(){const t=dateISO(0);let ch=false;for(const k in S.marks)if(
 for(const k in S.subs)if(k.split("|")[0]<t){delete S.subs[k];ch=true}
 for(const k in S.canc)if(k.split("|")[0]<t){delete S.canc[k];ch=true}
 {const t14=dateISO(-60);for(const o of [S.hw,S.hws,S.hwd])for(const k in o)if(k.split("|")[0]<t14){delete o[k];ch=true}}if(ch)save()}
-delete S.teachers;if(!S.marks)S.marks={};if(!S.subs)S.subs={};if(!S.canc)S.canc={};if(!S.hw)S.hw={};if(!S.hws)S.hws={};if(!S.hwd)S.hwd={};if(!S.gr)S.gr={};if(!S.gav)S.gav={};if(!S.ab)S.ab={};if(Object.keys(S.gr).length===1)S.gr={};cleanMarks();
+delete S.teachers;if(!S.marks)S.marks={};if(!S.subs)S.subs={};if(!S.canc)S.canc={};if(!S.hw)S.hw={};if(!S.hws)S.hws={};if(!S.hwd)S.hwd={};if(!S.gr)S.gr={};if(!S.gd)S.gd={};if(!S.gav)S.gav={};if(!S.ab)S.ab={};if(Object.keys(S.gr).length===1)S.gr={};cleanMarks();
 let openN=null,wk=0;
 // сдвиг в днях от сегодня до дня недели d (1-5) в показанной неделе; в сб и вс неделя 0 = ближайшая будущая
 function offOf(d){const g=new Date().getDay(),mo=g===0?1:g===6?2:1-g;return mo+(d-1)+7*wk}
@@ -621,6 +628,22 @@ if(NOISE.test(L)||tn.some(t=>L===t||L.startsWith(t))||/^[А-ЯЁ][а-яё]+\s[А
 const nm=k||L;heads.add(nm);if(!res[nm])res[nm]=[];cur=res[nm];cur.push(...gs)}
 for(const k in res)if(!res[k].length)delete res[k];
 return res}
+function colDates(L,a,D){
+const MS=["янв","фев","мар","апр","ма","июн","июл","авг","сен","окт","ноя","дек"],mi=l=>MS.findIndex(p=>l.toLowerCase().startsWith(p)),MR=/^(янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)/i;
+const days=[],dm=[],mons=[];let skip=0;
+for(let i=a-1;i>=0&&skip<40;i--){const l=L[i];let m;
+if(/^\d{1,2}$/.test(l)&&+l>=1&&+l<=31){days.unshift(+l);dm.unshift(-1)}
+else if((m=l.match(/^(\d{1,2})[\s.]*([А-Яа-яЁё]+)\.?$/))&&MR.test(m[2])&&+m[1]>=1&&+m[1]<=31){days.unshift(+m[1]);dm.unshift(mi(m[2]))}
+else if(MR.test(l)&&!/\d/.test(l)){mons.unshift(mi(l))}
+else if(l===""){skip++}
+else break}
+if(days.length<D)return[];
+const dd=days.slice(-D),dx=dm.slice(-D),now=new Date(),cm=now.getMonth(),ms=new Array(D);
+const known=dx.some(x=>x>=0);
+if(known){let c=dx.find(x=>x>=0);for(let i=0;i<D;i++){if(dx[i]>=0)c=dx[i];ms[i]=c}}
+else if(mons.length&&mons[0]>=0){let c=mons[0],k=1,pv=0;for(let i=0;i<D;i++){if(dd[i]<pv)c=(mons[k]!==undefined&&mons[k]>=0)?mons[k++]:(c+1)%12;pv=dd[i];ms[i]=c}}
+else{let c=dd[D-1]>now.getDate()+1?(cm+11)%12:cm;ms[D-1]=c;for(let i=D-2;i>=0;i--){if(dd[i]>dd[i+1])c=(c+11)%12;ms[i]=c}}
+return dd.map((d,i)=>{const m=ms[i];let y=now.getFullYear();if(m-cm>6)y--;else if(cm-m>6)y++;return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")})}
 function parseTable(txt){
 const L=txt.split(/\r?\n/).map(l=>l.replace(/\u00a0/g," ").trim());
 const known=new Set([...Object.values(S.sched).flat().map(x=>x.s.trim().toLowerCase()),...Object.keys(TEACH),"поведение"].filter(Boolean));
@@ -636,23 +659,26 @@ let D=0,dated=false;for(let i=best.a-1;i>=0;i--){const l=L[i];if(/^\d{1,2}$/.tes
 const Dd=D;D=Math.ceil(cells.length/N);dated=Dd>=3;
 if(N<5||D<1)return null;
 if(dated&&cells.length<Dd*N)return{err:"Таблица оценок скопировалась не полностью (пустые ячейки потерялись). Скопируй страницу «Успеваемость» ещё раз. Ничего не изменено."};
-const res={};
-const ab={};for(let c=0;c<D;c++)for(let r=0;r<N;r++){const v=(cells[c*N+r]||"").trim(),k=names[r].toLowerCase();if(k==="поведение")continue;const a=ab[k]=ab[k]||{n:0,t:0};v.split(/[,;/]/).forEach(p=>{p=p.trim();if(/^[2-5]$/.test(p)){(res[k]=res[k]||[]).push(+p);a.t++}else if(/^[нНhH]$/.test(p)){a.n++;a.t++}})}
+const res={},gd={},dts=colDates(L,best.a+f,D);
+const ab={};for(let c=0;c<D;c++)for(let r=0;r<N;r++){const v=(cells[c*N+r]||"").trim(),k=names[r].toLowerCase();if(k==="поведение")continue;const a=ab[k]=ab[k]||{n:0,t:0};v.split(/[,;/]/).forEach(p=>{p=p.trim();if(/^[2-5]$/.test(p)){(res[k]=res[k]||[]).push(+p);a.t++;if(dts[c])(gd[k]=gd[k]||[]).push([dts[c],+p])}else if(/^[нНhH]$/.test(p)){a.n++;a.t++;if(dts[c])(gd[k]=gd[k]||[]).push([dts[c],0])}})}
 // средние баллы журнала идут по предметам, у которых есть оценки (без «история» и «поведение»): сверяем, чтобы поймать сдвиг ячеек
 const wm=names.filter(x=>x.toLowerCase()!=="поведение"&&(res[x.toLowerCase()]||[]).length);
 const av=[];for(let i=e;i<L.length&&/^\d\.\d{1,2}$/.test(L[i]);i++)av.push(parseFloat(L[i]));
 if(av.length>=wm.length&&wm.length>=3){const avs={};let ok=0;
 wm.forEach((nm,i)=>{const k=nm.toLowerCase(),a=res[k],m=a.reduce((x,y)=>x+y,0)/a.length;avs[k]=av[i];if(Math.abs(m-av[i])<.06)ok++});
 if(ok<wm.length*.7)return{err:"Оценки не сошлись со средним баллом из журнала, возможно, при копировании потерялись пустые ячейки. Ничего не изменено. Скопируй страницу «Успеваемость» ещё раз."};
-return{res,avs,ab}}
-return{res,ab}}
+return{res,avs,ab,gd:dts.length?gd:null}}
+return{res,ab,gd:dts.length?gd:null}}
 function importGrades(txt){const tb=parseTable(txt);if(tb&&tb.err)return{ok:false,code:"odd",msg:tb.err};
 const res=tb?tb.res:parseGrades(txt),avs=tb&&tb.avs||null,ab=tb&&tb.ab||null,ks=Object.keys(ab&&Object.keys(ab).length?ab:(avs||res)),total=Object.keys(res).reduce((n,k)=>n+res[k].length,0);
 if(!ks.length)return{ok:false,code:"none",msg:"Не нашёл оценок в тексте."};
 const kn=new Set([...Object.values(S.sched).flat().map(x=>x.s.trim().toLowerCase()),...Object.keys(TEACH)]);
 if(ks.length<2||ks.some(k=>(res[k]||[]).length>30||(k.length<=2&&!kn.has(k))))return{ok:false,code:"odd",msg:"Страница «Успеваемость» выглядит иначе, чем я ожидал: оценки удалось разобрать меньше чем для двух предметов. Ничего не изменено. Пришли мне скопированный текст, подгоню разбор."};
+const oldGr=S.gr,hadOld=Object.keys(oldGr).length>0;
+if(tb&&tb.gd)S.gd=tb.gd;
+else{const nd={},td=dateISO(0);for(const k in res){const e=(S.gd[k]||[]).filter(x=>x[1]>0),add=hadOld?res[k].slice((oldGr[k]||[]).length):[];nd[k]=e.concat(add.map(g=>[td,g]))}S.gd=nd}
 S.gr=res;S.gav=avs||{};S.ab=ab||{};
-return{ok:true,msg:"Оценки загружены. Предметов: "+ks.length+", оценок: "+total+(ab?", Н: "+Object.values(ab).reduce((n,x)=>n+x.n,0):"")}}
+return{ok:true,msg:"Оценки загружены. Предметов: "+ks.length+", оценок: "+total+(ab?", Н: "+Object.values(ab).reduce((n,x)=>n+x.n,0):"")+(tb&&tb.gd?", даты распознаны":", даты не распознаны: новые оценки получат дату импорта")}}
 function importAny(txt){txt=String(txt||"");
 if(!txt.trim())return{ok:false,msg:"Буфер обмена пуст. Сначала скопируй страницу журнала."};
 if(txt.length>300000)return{ok:false,msg:"Слишком много текста. Скопируй только страницу «Дневник» или «Успеваемость»."};
@@ -735,7 +761,19 @@ h+='<small class="lb">Желаемый средний балл</small><div class
 h+=`<div class="ctl"><span>Цель: <b id="ctv">${f1(cT)}</b></span><input type="range" id="ctg" min="3" max="5" step="0.1" value="${cT}"></div>`;
 h+='<div class="cres" id="cres">'+calcHtml()+'</div></div>';
 return h}
-function grView(){const sn=Object.values(S.sched).flat().map(x=>x.s.trim().toLowerCase()).filter(k=>k&&k!=="поведение");
+let gv="sub";
+function grDays(){const has=Object.values(S.gd).some(a=>a.length);let h=weekBar();
+if(!has)return h+'<div class="empty">Дат у оценок пока нет. Открой «По предметам» и импортируй страницу «Успеваемость».</div>';
+const by={};for(const k in S.gd)S.gd[k].forEach(x=>{(by[x[0]]=by[x[0]]||{});(by[x[0]][k]=by[x[0]][k]||[]).push(x[1])});
+const today=dateISO(0),o1=offOf(1);let body="",all=[],ab=0;
+for(let i=0;i<7;i++){const off=o1+i,iso=dateISO(off),dt=new Date();dt.setDate(dt.getDate()+off);const wd=dt.getDay(),sj=by[iso]||{},ks=Object.keys(sj).sort((a,b)=>a.localeCompare(b,"ru"));
+if(i>=5&&!ks.length)continue;
+const gs=[].concat(...ks.map(k=>sj[k].filter(g=>g>0)));all=all.concat(gs);ab+=[].concat(...ks.map(k=>sj[k].filter(g=>!g))).length;
+body+=`<div class="gr${iso===today?" tdy":""}"><div class="grh"><b>${DN[wd]}, ${dt.getDate()} ${MON[dt.getMonth()]}</b><span class="gav">${gs.length?avg(gs).toFixed(2).replace(/0$/,""):""}</span></div>`+
+(ks.length?ks.map(k=>`<div class="abr"><span>${esc(/^(обж|однк)$/.test(k)?k.toUpperCase():cap(k))}</span><span class="gch">${sj[k].map(g=>g?`<i class="g${g}">${g}</i>`:'<i class="gn0">Н</i>').join("")}</span></div>`).join(""):'<div class="hint" style="margin:0">Оценок нет</div>')+"</div>"}
+return h+`<div class="gsum"><b>${all.length?avg(all).toFixed(2):"—"}</b><span>за неделю · оценок: ${all.length}${ab?" · Н: "+ab:""}</span></div>`+body}
+function grView(){const t='<div class="chips"><button class="chip'+(gv==="sub"?" on":"")+'" data-gv="sub">По предметам</button><button class="chip'+(gv==="day"?" on":"")+'" data-gv="day">По дням</button></div>';return t+(gv==="day"?grDays():grSubj())}
+function grSubj(){const sn=Object.values(S.sched).flat().map(x=>x.s.trim().toLowerCase()).filter(k=>k&&k!=="поведение");
 const ks=[...new Set([...sn,...Object.keys(S.ab),...Object.keys(S.gr),...Object.keys(S.gav)])].sort((a,b)=>a.localeCompare(b,"ru"));
 const all=[].concat(...ks.map(k=>S.gr[k]||[])),ga=ks.map(k=>S.gav[k]!==undefined?S.gav[k]:avg(S.gr[k]||[])).filter(x=>x>0),tot=ga.length?avg(ga):0;
 let h=`<div class="gsum"><b>${tot?tot.toFixed(2):"—"}</b><span>общий средний балл · оценок в списке: ${all.length}</span></div>`;
@@ -780,11 +818,11 @@ if(Object.keys(c).length)o.c=c;if(S.themes.length)o.t=S.themes;
 const hw={};for(const k in S.hw)if(S.hw[k])hw[k]=S.hw[k];
 const hws={};for(const k in S.hws){const q=k.split("|"),p=q[0].split("-").map(Number),b=((S.sched[new Date(p[0],p[1]-1,p[2]).getDay()]||[])[+q[1]-1]||{}).s;if(S.hws[k]&&String(b||"").trim()!==S.hws[k])hws[k]=S.hws[k]}
 const ks=x=>Object.keys(x||{}),put=(n,v)=>{if(v&&(Array.isArray(v)?v.length:ks(v).length))o[n]=v};
-put("m",ks(S.marks));put("x",ks(S.canc));put("u",S.subs);put("h",hw);put("w",hws);put("d",ks(S.hwd));put("g",S.gr);put("a",S.gav);put("b",S.ab);return o}
+put("m",ks(S.marks));put("x",ks(S.canc));put("u",S.subs);put("h",hw);put("w",hws);put("d",ks(S.hwd));put("g",S.gr);put("e",S.gd);put("a",S.gav);put("b",S.ab);return o}
 function bkUnpack(o){if(!o||o.v!==2)return o;const sched={};
 [1,2,3,4,5].forEach((d,i)=>{sched[d]=((o.s?o.s[i]:SCHED[d].map(x=>x.s))||[]).map(x=>Array.isArray(x)?{s:String(x[0]||""),r:String(x[1]||""),e:String(x[2]||"")}:{s:String(x||""),r:"",e:""})});
 const set=a=>{const r={};(Array.isArray(a)?a:[]).forEach(k=>{r[k]=1});return r};
-return{sched,cfg:o.c||{},themes:o.t||[],marks:set(o.m),canc:set(o.x),subs:o.u||{},hw:o.h||{},hws:o.w||{},hwd:set(o.d),gr:o.g||{},gav:o.a||{},ab:o.b||{}}}
+return{sched,cfg:o.c||{},themes:o.t||[],marks:set(o.m),canc:set(o.x),subs:o.u||{},hw:o.h||{},hws:o.w||{},hwd:set(o.d),gr:o.g||{},gd:o.e||{},gav:o.a||{},ab:o.b||{}}}
 const okc=v=>typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v);
 function applyState(o){
 if(!o||typeof o!=="object"||!o.sched||typeof o.sched!=="object")throw"bad";
@@ -797,7 +835,7 @@ c.rad=Math.max(0,Math.min(44,c.rad));c.op=Math.max(30,Math.min(100,c.op));c.fs=M
 o.cfg=c;
 o.themes=(Array.isArray(o.themes)?o.themes:[]).filter(t=>t&&typeof t.n==="string"&&t.c&&["c1","c2","tx","bgL","bgD","acL","acD"].every(k=>okc(t.c[k]))).slice(0,12);
 for(const d in o.sched)o.sched[d].forEach(x=>{x.e=typeof x.e==="string"?x.e:""});
-["marks","subs","canc","hw","hws","hwd","gr","gav","ab"].forEach(k=>{if(!o[k]||typeof o[k]!=="object"||Array.isArray(o[k]))o[k]={}});
+["marks","subs","canc","hw","hws","hwd","gr","gd","gav","ab"].forEach(k=>{if(!o[k]||typeof o[k]!=="object"||Array.isArray(o[k]))o[k]={}});
 S=o;openN=null;wk=0;save();cfg();loadPK();tick()}
 async function copyTxt(t){try{await navigator.clipboard.writeText(t);return true}catch(e){}
 try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand("copy");a.remove();return ok}catch(e){return false}}
@@ -818,47 +856,58 @@ function bkBlock(){return '<div class="sec">Резервная копия</div><
 document.addEventListener("click",async e=>{const c=e.target.closest("#bkcode");if(!c||!bkCode)return;const ok=await copyTxt(bkCode),s=c.parentNode.querySelector("small");if(s)s.textContent=ok?"Скопировано ✓":"Не удалось скопировать";setTimeout(()=>{const x=document.querySelector(".bkc small");if(x)x.textContent=bkCode.length+" симв. · нажми, чтобы скопировать"},1600)});
 
 // ---------- обновления приложения (для APK: проверка новой версии и скачивание) ----------
-const APP_VER="5.3";
-const UPD_URL="https://raw.githubusercontent.com/72mifka11/Dinary/main/version.json"; // можно вписать ссылку на version.json перед сборкой APK
-const NEWS=["Новая тема «Закат»","Калькулятор оценок: выбор предмета выпадающим меню","Вкладка «Обновления»: проверка новой версии и скачивание APK"];
-let UP={auto:1,last:0,url:""};try{Object.assign(UP,JSON.parse(localStorage.getItem("sw-upd")||"{}"))}catch(e){}
+const APP_VER="6.2";
+const GH="72mifka11/Dinary"; // репозиторий: новая версия ищется в его последнем релизе (Releases)
+const UPD_URL="https://raw.githubusercontent.com/72mifka11/Dinary/main/version.json"; // запасной источник
+const NEWS=["Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
+let UP={auto:1,last:0,found:null,seen:""};try{Object.assign(UP,JSON.parse(localStorage.getItem("sw-upd")||"{}"))}catch(e){}
 const saveUP=()=>{try{localStorage.setItem("sw-upd",JSON.stringify(UP))}catch(e){}};
-const updUrl=()=>String(UP.url||UPD_URL||"").trim();
-let upSt={k:"idle",m:"",v:"",dl:"",notes:[]};
+let upSt={k:"idle",m:"",v:"",dl:"",notes:[]},UB=null,UBH=0;
 const vnum=v=>String(v).split(".").map(x=>+x||0);
 const vgt=(a,b)=>{a=vnum(a);b=vnum(b);for(let i=0;i<4;i++){if((a[i]||0)!==(b[i]||0))return(a[i]||0)>(b[i]||0)}return false};
+if(UP.found&&vgt(UP.found.v,APP_VER))upSt={k:"new",v:UP.found.v,dl:UP.found.dl,notes:UP.found.notes||[]};else if(UP.found){UP.found=null}
+if(UP.seen&&vgt(APP_VER,UP.seen))UB={t:"Приложение обновлено до v"+APP_VER,s:"Что нового: вкладка «Обновления»"};
+if(UP.seen!==APP_VER){UP.seen=APP_VER}
+saveUP();
+function ubRender(){const e=$("ub");if(!e)return;let h="";
+if(upSt.k==="new"&&!UBH)h=`<span>Доступна версия v${esc(upSt.v)}<br><small>Нажми, чтобы обновить</small></span><button data-ubx="1" aria-label="Скрыть">×</button>`;
+else if(UB)h=`<span>${esc(UB.t)}<br><small>${esc(UB.s)}</small></span><button data-ubx="1" aria-label="Скрыть">×</button>`;
+e.hidden=!h;e.innerHTML=h;if(h)e.dataset.ub="1";else delete e.dataset.ub}
 function updInner(){const s=upSt;
 if(s.k==="checking")return `<div class="imsg">${esc(s.m||"Проверяю…")}</div>`;
-if(s.k==="new")return `<div class="gsum"><b>v${esc(s.v)}</b><span>доступна новая версия</span></div>`+(s.notes&&s.notes.length?`<ul class="gd2">${s.notes.map(n=>"<li>"+esc(n)+"</li>").join("")}</ul>`:"")+(/^https?:\/\//i.test(s.dl)?`<button class="svb sbb" id="uapply" style="margin-top:0">Скачать обновление</button><div class="hint" style="margin-top:10px">Установи скачанный APK поверх текущего приложения.</div>`:`<div class="hint">В version.json не указана ссылка на файл обновления.</div>`)+(s.m?`<div class="imsg">${esc(s.m)}</div>`:"");
+if(s.k==="new")return `<div class="gsum"><b>v${esc(s.v)}</b><span>доступна новая версия</span></div>`+(s.notes&&s.notes.length?`<ul class="gd2">${s.notes.map(n=>"<li>"+esc(n)+"</li>").join("")}</ul>`:"")+(/^https?:\/\//i.test(s.dl)?`<button class="svb sbb" id="uapply" style="margin-top:0">Скачать обновление</button><div class="hint" style="margin-top:10px">Когда файл скачается, открой его и установи поверх текущего приложения. Данные сохранятся.</div>`:`<div class="hint">У релиза нет файла APK.</div>`)+(s.m?`<div class="imsg">${esc(s.m)}</div>`:"");
 if(s.k==="same")return `<div class="imsg">У тебя последняя версия.</div>`;
 if(s.k==="err")return `<div class="imsg bad">${esc(s.m)}</div>`;
 return ""}
 function updRefresh(){const b=document.querySelector('[data-t="upd"]');if(b)b.classList.toggle("bd",upSt.k==="new");
 const e=$("updc");if(e)e.innerHTML=updInner();
-const l=$("updl");if(l)l.textContent=UP.last?"проверено "+new Date(UP.last).toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ещё не проверялось"}
-async function checkUpd(manual){const u=updUrl();
-if(!/^https?:\/\//i.test(u)){if(manual){upSt={k:"err",m:u?"Ссылка должна начинаться с https://":"Вставь ссылку на version.json ниже."};updRefresh()}return}
-upSt={k:"checking",m:"Проверяю…"};updRefresh();
-try{const r=await fetch(u+(u.indexOf("?")<0?"?":"&")+"c="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;
-const j=await r.json();if(!j||!j.version)throw 0;
-UP.last=Date.now();saveUP();
-upSt=vgt(j.version,APP_VER)?{k:"new",v:String(j.version),dl:String(j.url||""),notes:Array.isArray(j.notes)?j.notes.map(String).slice(0,8):[]}:(manual?{k:"same"}:{k:"idle"})}
-catch(e){upSt=manual?{k:"err",m:"Не удалось проверить: нет интернета или неверная ссылка."}:{k:"idle"}}
-updRefresh()}
+const l=$("updl");if(l)l.textContent=UP.last?"проверено "+new Date(UP.last).toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"ещё не проверялось";
+ubRender()}
+async function getJ(u){const r=await fetch(u+(u.indexOf("?")<0?"?":"&")+"c="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;return r.json()}
+async function srcRel(){const j=await getJ("https://api.github.com/repos/"+GH+"/releases/latest"),v=String(j.tag_name||"").replace(/^[^0-9]+/,"");if(!v)throw 0;
+const as=(j.assets||[]).find(a=>/\.apk$/i.test(a.name||""));
+return{v,dl:as?as.browser_download_url:(j.html_url||""),notes:String(j.body||"").split(/\r?\n/).map(x=>x.replace(/^\s*[-*•]\s*/,"").trim()).filter(Boolean).slice(0,8)}}
+async function srcJson(){if(!/^https?:\/\//i.test(UPD_URL))throw 0;const j=await getJ(UPD_URL);if(!j||!j.version)throw 0;
+return{v:String(j.version),dl:String(j.url||""),notes:Array.isArray(j.notes)?j.notes.map(String).slice(0,8):[]}}
+async function checkUpd(manual){upSt={k:"checking",m:"Проверяю…"};updRefresh();
+const rs=await Promise.allSettled([srcRel(),srcJson()]),ok=rs.filter(r=>r.status==="fulfilled").map(r=>r.value);
+if(!ok.length){upSt=manual?{k:"err",m:"Не удалось проверить: нет интернета или GitHub недоступен."}:(UP.found&&vgt(UP.found.v,APP_VER)?{k:"new",v:UP.found.v,dl:UP.found.dl,notes:UP.found.notes||[]}:{k:"idle"});updRefresh();return}
+UP.last=Date.now();const best=ok.reduce((a,b)=>vgt(b.v,a.v)?b:a);
+if(vgt(best.v,APP_VER)){UP.found=best;upSt={k:"new",v:best.v,dl:best.dl,notes:best.notes}}
+else{UP.found=null;upSt=manual?{k:"same"}:{k:"idle"}}
+saveUP();updRefresh()}
 async function openDl(){const u=upSt.dl;if(!/^https?:\/\//i.test(u))return;let w=null;try{w=window.open(u,"_blank")}catch(x){}
 if(w){try{w.opener=null}catch(x){}return}
 const ok=await copyTxt(u);upSt.m=ok?"Ссылка скопирована, вставь её в браузер.":"Не удалось открыть ссылку.";updRefresh()}
-function autoUpd(){if(UP.auto&&updUrl()&&upSt.k!=="checking"&&upSt.k!=="new"&&Date.now()-UP.last>6*3600e3)checkUpd(false)}
+function autoUpd(){if(UP.auto&&upSt.k!=="checking"&&Date.now()-UP.last>6*3600e3)checkUpd(false)}
 function updView(){return '<div class="sec">Версия</div><div class="gsum"><b>v'+APP_VER+'</b><span id="updl"></span></div>'
 +'<button class="svb sbb" id="ucheck" style="margin-top:0">Проверить обновления</button><div id="updc" style="margin-top:12px">'+updInner()+'</div>'
-+'<div class="sec">Ссылка на version.json</div><input type="text" id="uurl" placeholder="https://.../version.json" value="'+esc(UP.url||UPD_URL)+'" autocomplete="off" autocapitalize="off" spellcheck="false">'
-+'<div class="hint" style="margin-top:8px">Файл на любом хостинге (например GitHub). Внутри: <span style="font-family:ui-monospace,Menlo,monospace">{"version":"5.3","url":"https://.../app.apk","notes":["Что нового"]}</span></div>'
 +'<div class="sec">Автопроверка</div><div class="chips"><button class="chip'+(UP.auto?" on":"")+'" data-ua="1">Включена</button><button class="chip'+(UP.auto?"":" on")+'" data-ua="0">Выключена</button></div>'
-+'<div class="hint">Проверяет при открытии приложения, не чаще раза в 6 часов.</div>'
++'<div class="hint">Проверяет при открытии приложения, не чаще раза в 6 часов, и каждый раз при входе в эту вкладку.</div>'
 +'<div class="sec">Что нового в этой версии</div><ul class="gd2">'+NEWS.map(n=>"<li>"+esc(n)+"</li>").join("")+'</ul>'}
 const TI={list:0,look:1,edit:2,upd:3};
 let dayPrev=0;
-function render(a){const p=$("pane");p.innerHTML=tab==="list"?list():tab==="look"?look():tab==="upd"?updView():edit();if(tab==="upd")updRefresh();
+function render(a){const p=$("pane");p.innerHTML=tab==="list"?list():tab==="look"?look():tab==="upd"?updView():edit();if(tab==="upd"){updRefresh();if(Date.now()-UP.last>60000&&upSt.k!=="checking")checkUpd(true)}
 if(!a)p.classList.remove("in");
 [...p.children].forEach((c,i)=>c.style.setProperty("--i",Math.min(i,12)));
 document.querySelectorAll(".tabs:not(.seg) button").forEach(b=>b.classList.toggle("on",b.dataset.t===tab));
@@ -880,12 +929,15 @@ document.addEventListener("click",e=>{
 const tb=e.target.closest("[data-ddt]");
 document.querySelectorAll(".dd.open").forEach(d=>{if((!tb||d!==tb.parentNode)&&!d.contains(e.target))closeDD(d)});
 if(e.target.closest(".ex")&&!e.target.closest("[data-kr],[data-cpl]"))return;
-const t=e.target.closest("[data-w],[data-wv],[data-hd],[data-gs],[data-ga],[data-gd],[data-cp],[data-cpl],[data-cpk],[data-sl],[data-cl],[data-cxx],[data-ss],[data-kr],[data-o],[data-t],[data-d],[data-p],[data-g],[data-m],[data-ddt],[data-ddk],[data-th],[data-tx],[data-sbx],[data-cs],[data-ca],[data-cax],[data-ccl],[data-ct],[data-ua],#ucheck,#uapply,#sbb,#cxb,#clipb,#bke,#bkr,#sv,#rs");if(!t)return;
+const t=e.target.closest("[data-w],[data-wv],[data-hd],[data-gs],[data-ga],[data-gd],[data-cp],[data-cpl],[data-cpk],[data-sl],[data-cl],[data-cxx],[data-ss],[data-kr],[data-o],[data-t],[data-d],[data-p],[data-g],[data-m],[data-ddt],[data-ddk],[data-th],[data-tx],[data-sbx],[data-gv],[data-ub],[data-ubx],[data-cs],[data-ca],[data-cax],[data-ccl],[data-ct],[data-ua],#ucheck,#uapply,#sbb,#cxb,#clipb,#bke,#bkr,#sv,#rs");if(!t)return;
 if(t.dataset.kr!==undefined){const n=+t.dataset.kr,x=lessons(sel).find(l=>l.n===n);if(!x)return;
 if(S.marks[x.key])delete S.marks[x.key];else S.marks[x.key]=1;save();
 const on=!!S.marks[x.key];
 document.querySelectorAll(`[data-kr="${n}"]`).forEach(b=>{b.classList.toggle("on",on);if(b.classList.contains("krw"))b.textContent=on?"Снять метку КР":"Добавить КР"});
 document.querySelectorAll(`[data-kb="${n}"]`).forEach(b=>b.classList.toggle("hid",!on));tick()}
+else if(t.dataset.gv!==undefined){const n=t.dataset.gv;if(n===gv)return;go(()=>{gv=n;openG=null},n==="day"?1:-1)}
+else if(t.dataset.ubx!==undefined){UB=null;UBH=1;ubRender()}
+else if(t.dataset.ub!==undefined){const b=document.querySelector('[data-t="upd"]');if(b)b.click()}
 else if(t.id==="ucheck"){checkUpd(true)}
 else if(t.id==="uapply"){openDl()}
 else if(t.dataset.ua!==undefined){UP.auto=+t.dataset.ua;saveUP();t.parentNode.querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",b===t))}
@@ -958,42 +1010,4 @@ else if(t.id==="ctg"){cT=Math.round(+t.value*10)/10;$("ctv").textContent=f1(cT);
 document.querySelectorAll("[data-ct]").forEach(b=>b.classList.toggle("on",+b.dataset.ct===cT))}
 else if(t.dataset.k){S.cfg[t.dataset.k]=t.type==="range"?+t.value:t.value;save();cfg();tick()}
 else if(t.dataset.f){const x=S.sched[sel][+t.dataset.i];x[t.dataset.f]=t.value;save();tick()}});
-document.addEventListener("paste",e=>{if(e.target&&e.target.id==="clipf"){const d=e.clipboardData||window.clipboardData;e.preventDefault();runImport(d?d.getData("text"):"")}});
-// внешняя ссылка: открываем в новой вкладке браузера, если не вышло — копируем ссылку
-document.addEventListener("click",async e=>{const a=e.target.closest("a.gmi");if(!a)return;e.preventDefault();const u=a.href;let w=null;try{w=window.open(u,"_blank")}catch(x){}
-if(w){try{w.opener=null}catch(x){}return}
-const s=a.querySelector("span"),o=s.textContent,ok=await copyTxt(u);s.textContent=ok?"Ссылка скопирована, вставь в браузер":"Открой eljur.gospmr.org в браузере";setTimeout(()=>{s.textContent=o},2500)});
-// свайп влево/вправо — переключение дней
-{let sx=0,sy=0,ok=false;
-document.addEventListener("touchstart",e=>{
-ok=tab!=="look"&&tab!=="upd"&&(tab!=="list"||wv==="les")&&e.touches.length===1&&!e.target.closest("input,select,textarea,.presets,.wheel");
-if(ok){sx=e.touches[0].clientX;sy=e.touches[0].clientY}},{passive:true});
-document.addEventListener("touchend",e=>{
-if(!ok)return;ok=false;
-const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-if(Math.abs(dx)<50||Math.abs(dx)<Math.abs(dy)*1.5)return;
-const dr=dx<0?1:-1,n=sel+dr;
-if(n<1||n>5){const nw=Math.max(-12,Math.min(20,wk+dr));if(nw===wk)return;wk=nw;go(()=>{sel=n<1?5:1;openN=null},dr)}else go(()=>{sel=n;openN=null},dr)},{passive:true});
-document.addEventListener("touchcancel",()=>{ok=false},{passive:true})}
-// запрет выделения и контекстного меню вне полей ввода
-document.addEventListener("selectstart",e=>{if(!e.target.closest||!e.target.closest("input,textarea"))e.preventDefault()});
-document.addEventListener("contextmenu",e=>{if(!e.target.closest("input,textarea"))e.preventDefault()});
-// при выходе из поля — вернуть полный корректный код текущего цвета
-document.addEventListener("focusout",e=>{if(e.target.id==="hx")e.target.value=hsv2hex(PK.h,PK.s,PK.v).toUpperCase()});
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="tn"){e.preventDefault();saveTheme()}});
-cfg();
-{const sp=$("splash");if(sp){if(S.cfg.fx==="off")sp.remove();else{const r=document.documentElement.style;r.setProperty("--boot","2s");setTimeout(()=>{sp.remove();r.removeProperty("--boot")},2800)}}}
-tick();render(1);$("pane").classList.add("in");
-setTimeout(autoUpd,4000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoUpd()});
-// экономия батареи: обновление раз в 15 с, в фоне таймеры и анимации стоят
-let tickT;const startTick=()=>{clearInterval(tickT);tickT=setInterval(tick,15000)};
-document.addEventListener("visibilitychange",()=>{const h=document.hidden;document.documentElement.classList.toggle("paused",h);if(h)clearInterval(tickT);else{tick();startTick();const g=sig();if(g!==sigL){sigL=g;const a=document.activeElement;if(tab==="list"&&wv==="les"&&!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")))render(0)}}});
-startTick();
-// список перерисовывается раз в минуту, только если изменился идущий урок или дата
-let sigL="";const sig=()=>{const n=new Date(),m=n.getHours()*60+n.getMinutes(),g=n.getDay();return n.getDate()+"|"+(g>=1&&g<=5?lessons(g,0).filter(x=>m>=x.a&&m<x.b).map(x=>x.n).join():"")};
-sigL=sig();
-setInterval(()=>{if(document.hidden)return;cleanMarks();const g=sig();if(g===sigL)return;sigL=g;const a=document.activeElement;if(tab==="list"&&wv==="les"&&!(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")))render(0)},60000);
-</script>
-</body>
-</html>
+document.addEventLis
