@@ -859,7 +859,7 @@ function bkBlock(){return '<div class="sec">Резервная копия</div><
 document.addEventListener("click",async e=>{const c=e.target.closest("#bkcode");if(!c||!bkCode)return;const ok=await copyTxt(bkCode),s=c.parentNode.querySelector("small");if(s)s.textContent=ok?"Скопировано ✓":"Не удалось скопировать";setTimeout(()=>{const x=document.querySelector(".bkc small");if(x)x.textContent=bkCode.length+" симв. · нажми, чтобы скопировать"},1600)});
 
 // ---------- обновления приложения (для APK: проверка новой версии и скачивание) ----------
-const APP_VER="6.3";
+const APP_VER="6.4";
 const GH="72mifka11/Dinary"; // репозиторий: новая версия ищется в его последнем релизе (Releases)
 const UPD_URL="https://raw.githubusercontent.com/72mifka11/Dinary/main/version.json"; // запасной источник
 const NEWS=["Оценки прямо в списке уроков: справа от предмета, за выбранный день","Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
