@@ -26,7 +26,7 @@ jobs:
 
       - name: Распаковать проект
         run: |
-          ZIP=$(ls -t Dinary-capacitor*.zip 2>/dev/null | head -1)
+          ZIP=$(ls Dinary-capacitor*.zip 2>/dev/null | sed -E 's/^(.*_([0-9]+)\.zip)$/\2 \1/; t; s/^/0 /' | sort -n | tail -1 | cut -d' ' -f2-)
           if [ -z "$ZIP" ]; then echo "ERROR: в репозитории нет архива Dinary-capacitor*.zip"; ls -la; exit 1; fi
           echo "Архив: $ZIP"
           unzip -oq "$ZIP" -d work
