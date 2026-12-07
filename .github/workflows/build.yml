@@ -43,7 +43,12 @@ jobs:
         working-directory: work/Dinary-cap
         run: |
           mkdir -p www
-          cp "$GITHUB_WORKSPACE/index.html" www/index.html
+          if [ -f "$GITHUB_WORKSPACE/index.html" ] && grep -q '</body>' "$GITHUB_WORKSPACE/index.html" && grep -q "const APP_VER=\"${{ steps.ver.outputs.v }}\"" "$GITHUB_WORKSPACE/index.html"; then
+            echo "Беру index.html из репозитория"
+            cp "$GITHUB_WORKSPACE/index.html" www/index.html
+          else
+            echo "::warning::index.html в репозитории битый или другой версии, беру index.html из архива"
+          fi
           python3 tools/inject.py
 
       - name: Установить Capacitor
