@@ -679,12 +679,33 @@ const kn=new Set([...Object.values(S.sched).flat().map(x=>x.s.trim().toLowerCase
 if(ks.length<2||ks.some(k=>(res[k]||[]).length>30||(k.length<=2&&!kn.has(k))))return{ok:false,code:"odd",msg:"Страница «Успеваемость» выглядит иначе, чем я ожидал: оценки удалось разобрать меньше чем для двух предметов. Ничего не изменено. Пришли мне скопированный текст, подгоню разбор."};
 const oldGr=S.gr,hadOld=Object.keys(oldGr).length>0;
 if(tb&&tb.gd)S.gd=tb.gd;
+else if(S.jd&&S.jd.length){}
 else{const nd={},td=dateISO(0);for(const k in res){const e=(S.gd[k]||[]).filter(x=>x[1]>0),add=hadOld?res[k].slice((oldGr[k]||[]).length):[];nd[k]=e.concat(add.map(g=>[td,g]))}S.gd=nd}
 S.gr=res;S.gav=avs||{};S.ab=ab||{};
-return{ok:true,msg:"Оценки загружены. Предметов: "+ks.length+", оценок: "+total+(ab?", Н: "+Object.values(ab).reduce((n,x)=>n+x.n,0):"")+(tb&&tb.gd?", даты распознаны":", даты не распознаны: новые оценки получат дату импорта")}}
+return{ok:true,msg:"Оценки загружены. Предметов: "+ks.length+", оценок: "+total+(ab?", Н: "+Object.values(ab).reduce((n,x)=>n+x.n,0):"")+(tb&&tb.gd?", даты распознаны":S.jd&&S.jd.length?". Даты оценок берутся из печатной версии «Дневника».":", даты не распознаны: новые оценки получат дату импорта")}}
+// ---------- оценки по дням из печатной версии «Дневник» (колонка «оценка») ----------
+function parsePrintDiary(txt){
+const L=txt.split(/\r?\n/).map(l=>l.replace(/\u00a0/g," ").replace(/\s+$/,"")),HD=/\d{4}-\d{2}-\d{2}/g,rows=[];
+let dates=null,idx=0,cur=null,need=false;
+for(const l of L){
+if(/(^|\t)оценка(\t|$)/i.test(l)&&(l.match(HD)||[]).length){dates=l.match(HD);idx=0;cur=null;need=false;continue}
+if(!dates)continue;
+const m=l.match(/^(?:(\d(?:\/\d)?|[НнHh])\t)?(\d{1,2})\.(?:\t|$)/);
+if(m){if(m[1]&&cur)cur.g=m[1];cur={d:dates[idx%dates.length],g:"",s:null};idx++;need=true;rows.push(cur);continue}
+if(need){need=false;cur.s=tk(l.split("\t")[0]);continue}
+if(cur&&/^(\d(?:\/\d)?|[НнHh])$/.test(l.trim()))cur.g=l.trim()}
+return rows.length>=3&&rows.some(r=>r.s)?rows:null}
+function importPrintDiary(rows){
+const ds=new Set(rows.map(r=>r.d));let n=0,ab=0;
+for(const k in S.gd)S.gd[k]=S.gd[k].filter(x=>!ds.has(x[0]));
+rows.forEach(r=>{if(!r.s||!r.g)return;r.g.split("/").forEach(q=>{q=q.trim();const v=/^[2-5]$/.test(q)?+q:/^[НнHh]$/.test(q)?0:-1;if(v<0)return;(S.gd[r.s]=S.gd[r.s]||[]).push([r.d,v]);v?n++:ab++})});
+S.jd=[...new Set([...(S.jd||[]),...ds])].sort().slice(-90);
+const f=iso=>iso.slice(8)+"."+iso.slice(5,7),da=[...ds].sort();
+return{ok:true,msg:"Оценки из дневника загружены за "+f(da[0])+"–"+f(da[da.length-1])+": оценок "+n+(ab?", Н: "+ab:"")+". Они видны в списке уроков и во вкладке «По дням»."}}
 function importAny(txt){txt=String(txt||"");
 if(!txt.trim())return{ok:false,msg:"Буфер обмена пуст. Сначала скопируй страницу журнала."};
 if(txt.length>300000)return{ok:false,msg:"Слишком много текста. Скопируй только страницу «Дневник» или «Успеваемость»."};
+{const pd=parsePrintDiary(txt);if(pd)return importPrintDiary(pd)}
 const days=parseJournal(txt);
 if(days.some(d=>d.ls.length))return importJournal(txt,days);
 const g=importGrades(txt);if(g.ok||g.code==="odd")return g;
@@ -695,7 +716,7 @@ async function clipImport(){let txt="";
 try{if(!navigator.clipboard||!navigator.clipboard.readText)throw 0;txt=await navigator.clipboard.readText()}
 catch(e){impFb=1;impMsg={ok:false,msg:"Не удалось прочитать буфер обмена. Вставь текст в поле ниже, импорт начнётся сразу."};render(0);return}
 runImport(txt)}
-function impBlock(){return '<div class="sec secq">Импорт из ЭлЖур<button class="qb'+(gdOpen?" on":"")+'" data-gd="1" aria-label="Подсказка">?</button></div><div class="ex gdx'+(gdOpen?" open":"")+'"><div class="exi"><div class="gm"><a class="gmi" href="https://eljur.gospmr.org/journal-app" target="_blank" rel="noopener noreferrer"><i>↗</i><span>Открыть ЭлЖур</span></a><div class="gmi"><i>1</i><span><b>Дневник</b> → «Выделить всё» → копировать</span></div><div class="gmi"><i>2</i><span><b>Успеваемость</b> → то же самое</span></div><div class="gmi"><i>3</i><span>Сюда → «Взять из буфера обмена»</span></div></div></div></div><div class="hint">Скопируй в журнале страницу «Дневник» (можно по очереди каждую неделю, задания накапливаются) или «Успеваемость», затем нажми.</div><button class="svb sbb" id="clipb">Взять из буфера обмена</button>'+(impFb?'<textarea id="clipf" placeholder="Вставь текст сюда" spellcheck="false"></textarea>':"")+(impMsg?'<div class="imsg'+(impMsg.ok?"":" bad")+'">'+esc(impMsg.msg)+"</div>":"")}
+function impBlock(){return '<div class="sec secq">Импорт из ЭлЖур<button class="qb'+(gdOpen?" on":"")+'" data-gd="1" aria-label="Подсказка">?</button></div><div class="ex gdx'+(gdOpen?" open":"")+'"><div class="exi"><div class="gm"><a class="gmi" href="https://eljur.gospmr.org/journal-app" target="_blank" rel="noopener noreferrer"><i>↗</i><span>Открыть ЭлЖур</span></a><div class="gmi"><i>1</i><span><b>Дневник</b> → внизу «Распечатать» → «Выделить всё» → копировать (так копируются оценки с датами)</span></div><div class="gmi"><i>2</i><span><b>Успеваемость</b> → то же самое</span></div><div class="gmi"><i>3</i><span>Сюда → «Взять из буфера обмена»</span></div></div></div></div><div class="hint">Скопируй в журнале «Дневник» (можно по очереди каждую неделю, задания накапливаются; оценки с датами берутся из печатной версии) или «Успеваемость», затем нажми.</div><button class="svb sbb" id="clipb">Взять из буфера обмена</button>'+(impFb?'<textarea id="clipf" placeholder="Вставь текст сюда" spellcheck="false"></textarea>':"")+(impMsg?'<div class="imsg'+(impMsg.ok?"":" bad")+'">'+esc(impMsg.msg)+"</div>":"")}
 
 let wv="les",grMsg="";
 function segUpd(v){const sg=$("seg");sg.style.display=tab==="list"?"":"none";sg.style.setProperty("--ti",{les:0,hw:1,gr:2}[v]);sg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.wv===v))}
@@ -859,10 +880,10 @@ function bkBlock(){return '<div class="sec">Резервная копия</div><
 document.addEventListener("click",async e=>{const c=e.target.closest("#bkcode");if(!c||!bkCode)return;const ok=await copyTxt(bkCode),s=c.parentNode.querySelector("small");if(s)s.textContent=ok?"Скопировано ✓":"Не удалось скопировать";setTimeout(()=>{const x=document.querySelector(".bkc small");if(x)x.textContent=bkCode.length+" симв. · нажми, чтобы скопировать"},1600)});
 
 // ---------- обновления приложения (для APK: проверка новой версии и скачивание) ----------
-const APP_VER="6.4";
+const APP_VER="6.5";
 const GH="72mifka11/Dinary"; // репозиторий: новая версия ищется в его последнем релизе (Releases)
 const UPD_URL="https://raw.githubusercontent.com/72mifka11/Dinary/main/version.json"; // запасной источник
-const NEWS=["Оценки прямо в списке уроков: справа от предмета, за выбранный день","Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
+const NEWS=["Оценки с датами из печатной версии дневника: «Дневник» → «Распечатать» → копировать → «Взять из буфера»","Оценки прямо в списке уроков: справа от предмета, за выбранный день","Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
 let UP={auto:1,last:0,found:null,seen:""};try{Object.assign(UP,JSON.parse(localStorage.getItem("sw-upd")||"{}"))}catch(e){}
 const saveUP=()=>{try{localStorage.setItem("sw-upd",JSON.stringify(UP))}catch(e){}};
 let upSt={k:"idle",m:"",v:"",dl:"",notes:[]},UB=null,UBH=0;
@@ -989,23 +1010,4 @@ else if(t.dataset.wv){const n=t.dataset.wv;if(n===wv)return;const o={les:0,hw:1,
 else if(t.dataset.hd!==undefined){const k=t.dataset.hd;if(S.hwd[k])delete S.hwd[k];else S.hwd[k]=1;save();t.classList.toggle("done",!!S.hwd[k])}
 else if(t.id==="sv"){saveTheme()}
 else if(t.dataset.th!==undefined){const th=S.themes[+t.dataset.th];if(th){Object.assign(S.cfg,{fxk:""},th.c);save();cfg();loadPK();render(0)}}
-else if(t.dataset.tx!==undefined){
-if(t.classList.contains("arm")){const row=t.parentNode,i=+t.dataset.tx;row.classList.add("gone");setTimeout(()=>{S.themes.splice(i,1);save();render(0)},280)}
-else{t.classList.add("arm");t.textContent="Удалить?";clearTimeout(t._t);t._t=setTimeout(()=>{t.classList.remove("arm");t.textContent="×"},2500)}}
-else if(t.dataset.ddk){const d=t.closest(".dd");S.cfg[t.dataset.ddk]=t.dataset.ddv;save();cfg();tick();
-d.querySelector(".ddb span").textContent=t.textContent;d.querySelectorAll(".ddl button").forEach(b=>b.classList.toggle("on",b===t));closeDD(d)}
-else if(t.dataset.t){const n=t.dataset.t;if(n===tab)return;go(()=>{tab=n;impMsg=null;impFb=0;bkMsg=null;bkCode="";bkIn="";bkPw="";bkArm=false;if(n==="look")loadPK()},TI[n]>TI[tab]?1:-1)}
-else if(t.dataset.d){const n=+t.dataset.d;if(n===sel)return;go(()=>{sel=n;openN=null},n>sel?1:-1)}
-else if(t.dataset.g){tg=t.dataset.g;loadPK();render(0)}
-else if(t.dataset.m){S.cfg.mode=t.dataset.m;save();cfg();loadPK();render(0)}
-else if(t.dataset.p!==undefined){const p=PRE[+t.dataset.p];Object.assign(S.cfg,{c1:p[1],c2:p[2],tx:p[3],bgL:p[4],bgD:p[5],acL:p[6],acD:p[7],fxk:p[0]});save();cfg();loadPK();render(0)}
-else if(t.id==="rs"){S.cfg={...DEF};save();cfg();loadPK();render(0)}});
-document.addEventListener("input",e=>{const t=e.target;
-if(t.id==="vs"){PK.v=+t.value/100;applyPK()}
-else if(t.id==="hx"){const v=t.value.replace(/[^0-9a-f]/gi,"").slice(0,6).toLowerCase();t.value="#"+v.toUpperCase();
-if(v.length===6){const n=hex2hsv("#"+v);if(n.s===0)n.h=PK.h;PK=n;applyPK()}}
-else if(t.id==="sbq"){$("sbo").innerHTML=sbList(t.value)}
-else if(t.id==="clipf"){clearTimeout(t._t);const v=t.value;if(v.length>=40)t._t=setTimeout(()=>runImport(v),350)}
-else if(t.id==="bkp"){bkPw=t.value}
-else if(t.id==="bki"){bkIn=t.value}
-else if(t.id=
+else if(t.dataset.tx!==und
