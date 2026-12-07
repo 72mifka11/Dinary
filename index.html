@@ -349,6 +349,7 @@ a.gmi i{background:var(--acc);color:var(--on)}
 .tabs.t4 button{font-size:13px;padding:9px 2px}
 .tabs button.bd::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#c4443a}
 .gch i.gn0{background:var(--line);color:var(--mute)}
+.gch i.gm2{color:#fff;padding:0 9px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .gr.tdy{border-color:var(--acc)}
 .gr .abr .gch{justify-content:flex-end}
 .ub{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 12px;border-radius:14px;background:var(--acc);color:var(--on);font-size:14px;font-weight:700;line-height:1.25;cursor:pointer;animation:fade .6s cubic-bezier(.22,1,.36,1) both}
@@ -513,7 +514,7 @@ const ls=lessons(sel),n=new Date(),m=n.getHours()*60+n.getMinutes(),isT=wk===0&&
 let h=weekBar()+daysBar();const used=new Set();
 if(!ls.length)return h+'<div class="empty">В этот день уроков нет</div>';
 ls.forEach((x,i)=>{if(i){const g=x.a-ls[i-1].b;if(g>0)h+=`<div class="brk">перемена ${g} мин</div>`}
-const gk=tk(x.sub||x.s),giso=x.key.split("|")[0];let gh="";if(!x.cx&&!used.has(gk)){const ga=(S.gd[gk]||[]).filter(z=>z[0]===giso);if(ga.length){used.add(gk);gh='<div class="gch rg">'+ga.map(z=>z[1]?`<i class="g${z[1]}">${z[1]}</i>`:'<i class="gn0">Н</i>').join("")+"</div>"}}
+const gk=tk(x.sub||x.s),giso=x.key.split("|")[0];let gh="";if(!x.cx&&!used.has(gk)){const ga=(S.gd[gk]||[]).filter(z=>z[0]===giso);if(ga.length){used.add(gk);gh='<div class="gch rg">'+gchips(ga.map(z=>z[1]))+"</div>"}}
 const ic=icon(x),nm=x.cx?`<s class="old">${ic?ic+" ":""}${esc(x.s)}</s><div class="subn">Урок отменён<em>отмена</em></div>`:x.sub?`<s class="old">${ic?ic+" ":""}${esc(x.s)}</s><div class="subn">${esc(x.sub)}<em>замена</em></div>`:`${ic?ic+" ":""}${esc(x.s)}`;
 h+=`<div class="lw${openN===x.n?" open":""}" data-o="${x.n}"><div class="row${isT&&m>=x.a&&m<x.b&&!x.cx?" cur":""}${x.cx?" cxl":""}"><div class="num">${x.n}</div><div class="tm">${x.ta}–${x.tb}</div><div class="nm">${nm}</div>${gh}<div class="rm">${esc(room(x.r))}</div><span class="krb on${x.kr?"":" hid"}" data-kb="${x.n}">КР</span></div><div class="ex"><div class="exi"><div class="exp"><div class="tl"><small>Учитель</small><div class="tn">${x.tc?esc(x.tc):"не указан"}</div></div>${x.hw?`<div class="tl"><small>Домашнее задание</small><div class="hw">${esc(x.hw)}</div></div><button class="krw" data-cpl="${x.n}" style="margin-bottom:8px">Скопировать ДЗ</button>`:""}<button class="krw${x.kr?" on":""}" data-kr="${x.n}">${x.kr?"Снять метку КР":"Добавить КР"}</button></div></div></div></div>`});return h}
 
@@ -748,6 +749,10 @@ return h+body+impBlock()}
 // ---------- оценки: все предметы + мини-диаграмма по нажатию ----------
 let openG=null,openA=false;
 const GC={5:"#2f9e5b",4:"#7cb342",3:"#e0a24a",2:"#c4443a"};
+// несколько оценок за один день по предмету: один значок «2/3», цвета плавно переходят друг в друга
+function gchips(a){const p=a.filter(v=>v>0),n=a.filter(v=>!v).map(()=>'<i class="gn0">Н</i>').join("");
+if(p.length<2)return a.map(v=>v?`<i class="g${v}">${v}</i>`:'<i class="gn0">Н</i>').join("");
+return `<i class="gm2" style="background:linear-gradient(90deg,${p.map(v=>GC[v]).join(",")})">${p.join("/")}</i>`+n}
 function gChart(a){const n=a.length,sum=a.reduce((x,y)=>x+y,0),m=sum/n,cn=g=>a.filter(x=>x===g).length,mx=Math.max(...[5,4,3,2].map(cn));
 let h=[5,4,3,2].map(g=>`<div class="gd"><b>${g}</b><span><i style="width:${cn(g)/mx*100}%;background:${GC[g]}"></i></span><em>${cn(g)}</em></div>`).join("");
 const W=200,H=50,px=i=>n>1?6+i*(W-12)/(n-1):W/2,py=v=>H-4-(v-2)*(H-8)/3;
@@ -794,7 +799,7 @@ for(let i=0;i<7;i++){const off=o1+i,iso=dateISO(off),dt=new Date();dt.setDate(dt
 if(i>=5&&!ks.length)continue;
 const gs=[].concat(...ks.map(k=>sj[k].filter(g=>g>0)));all=all.concat(gs);ab+=[].concat(...ks.map(k=>sj[k].filter(g=>!g))).length;
 body+=`<div class="gr${iso===today?" tdy":""}"><div class="grh"><b>${DN[wd]}, ${dt.getDate()} ${MON[dt.getMonth()]}</b><span class="gav">${gs.length?avg(gs).toFixed(2).replace(/0$/,""):""}</span></div>`+
-(ks.length?ks.map(k=>`<div class="abr"><span>${esc(/^(обж|однк)$/.test(k)?k.toUpperCase():cap(k))}</span><span class="gch">${sj[k].map(g=>g?`<i class="g${g}">${g}</i>`:'<i class="gn0">Н</i>').join("")}</span></div>`).join(""):'<div class="hint" style="margin:0">Оценок нет</div>')+"</div>"}
+(ks.length?ks.map(k=>`<div class="abr"><span>${esc(/^(обж|однк)$/.test(k)?k.toUpperCase():cap(k))}</span><span class="gch">${gchips(sj[k])}</span></div>`).join(""):'<div class="hint" style="margin:0">Оценок нет</div>')+"</div>"}
 return h+`<div class="gsum"><b>${all.length?avg(all).toFixed(2):"—"}</b><span>за неделю · оценок: ${all.length}${ab?" · Н: "+ab:""}</span></div>`+body}
 function grView(){const t='<div class="chips"><button class="chip'+(gv==="sub"?" on":"")+'" data-gv="sub">По предметам</button><button class="chip'+(gv==="day"?" on":"")+'" data-gv="day">По дням</button></div>';return t+(gv==="day"?grDays():grSubj())}
 function grSubj(){const sn=Object.values(S.sched).flat().map(x=>x.s.trim().toLowerCase()).filter(k=>k&&k!=="поведение");
@@ -880,10 +885,10 @@ function bkBlock(){return '<div class="sec">Резервная копия</div><
 document.addEventListener("click",async e=>{const c=e.target.closest("#bkcode");if(!c||!bkCode)return;const ok=await copyTxt(bkCode),s=c.parentNode.querySelector("small");if(s)s.textContent=ok?"Скопировано ✓":"Не удалось скопировать";setTimeout(()=>{const x=document.querySelector(".bkc small");if(x)x.textContent=bkCode.length+" симв. · нажми, чтобы скопировать"},1600)});
 
 // ---------- обновления приложения (для APK: проверка новой версии и скачивание) ----------
-const APP_VER="6.5";
+const APP_VER="6.6";
 const GH="72mifka11/Dinary"; // репозиторий: новая версия ищется в его последнем релизе (Releases)
 const UPD_URL="https://raw.githubusercontent.com/72mifka11/Dinary/main/version.json"; // запасной источник
-const NEWS=["Оценки с датами из печатной версии дневника: «Дневник» → «Распечатать» → копировать → «Взять из буфера»","Оценки прямо в списке уроков: справа от предмета, за выбранный день","Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
+const NEWS=["Две оценки за день по одному предмету сливаются в один значок «2/3»","Переход на «Правку» и «Обновления» больше не оставляет страницу прокрученной посередине","Оценки с датами из печатной версии дневника: «Дневник» → «Распечатать» → копировать → «Взять из буфера»","Оценки прямо в списке уроков: справа от предмета, за выбранный день","Номер версии в приложении совпадает с номером APK","Оценки по дням недели: вкладка «Оценки» → «По дням»","Обновления сами находят новую версию на GitHub (Releases)","Баннер о новой версии на главном экране","Тема «Закат», калькулятор оценок"];
 let UP={auto:1,last:0,found:null,seen:""};try{Object.assign(UP,JSON.parse(localStorage.getItem("sw-upd")||"{}"))}catch(e){}
 const saveUP=()=>{try{localStorage.setItem("sw-upd",JSON.stringify(UP))}catch(e){}};
 let upSt={k:"idle",m:"",v:"",dl:"",notes:[]},UB=null,UBH=0;
@@ -1005,9 +1010,4 @@ r.classList.add("gone");setTimeout(()=>render(0),720)}
 else if(t.id==="clipb"){clipImport()}
 else if(t.id==="bke"){bkMake()}
 else if(t.id==="bkr"){bkRestore()}
-else if(t.dataset.w!==undefined){const v=+t.dataset.w,nw=v===0?0:Math.max(-12,Math.min(20,wk+v));if(nw===wk)return;const dr=nw>wk?1:-1;wk=nw;go(()=>{openN=null},dr)}
-else if(t.dataset.wv){const n=t.dataset.wv;if(n===wv)return;const o={les:0,hw:1,gr:2};segUpd(n);go(()=>{wv=n;openN=null;impMsg=null;impFb=0},o[n]>o[wv]?1:-1)}
-else if(t.dataset.hd!==undefined){const k=t.dataset.hd;if(S.hwd[k])delete S.hwd[k];else S.hwd[k]=1;save();t.classList.toggle("done",!!S.hwd[k])}
-else if(t.id==="sv"){saveTheme()}
-else if(t.dataset.th!==undefined){const th=S.themes[+t.dataset.th];if(th){Object.assign(S.cfg,{fxk:""},th.c);save();cfg();loadPK();render(0)}}
-else if(t.dataset.tx!==und
+else if(t.dataset.w!==undefined){const v=+t.dataset.w,nw=v===0?0:Math.max(-12,Math.min(20,wk+v));if(nw===wk)return;const dr=nw>wk?1:-1;wk=nw;go
