@@ -1,9 +1,9 @@
 {
-  "version": "6.2",
+  "version": "6.3",
   "url": "https://github.com/72mifka11/Dinary/releases/latest/download/Dinary.apk",
   "notes": [
-    "Профиль и вход убраны",
+    "Оценки прямо в списке уроков",
     "Оценки по дням недели",
-    "Номер версии в приложении совпадает с APK"
+    "Профиль и вход убраны"
   ]
 }
