@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["Dinary-capacitor.zip", "index.html"]
+    paths: ["Dinary-capacitor*.zip", "index.html"]
 
 permissions:
   contents: write
@@ -25,7 +25,11 @@ jobs:
           java-version: "17"
 
       - name: Распаковать проект
-        run: unzip -oq Dinary-capacitor.zip -d work
+        run: |
+          ZIP=$(ls -t Dinary-capacitor*.zip 2>/dev/null | head -1)
+          if [ -z "$ZIP" ]; then echo "ERROR: в репозитории нет архива Dinary-capacitor*.zip"; ls -la; exit 1; fi
+          echo "Архив: $ZIP"
+          unzip -oq "$ZIP" -d work
 
       - name: Узнать версию из package.json
         id: ver
