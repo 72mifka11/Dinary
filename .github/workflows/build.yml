@@ -118,5 +118,12 @@ jobs:
           git add version.json
           if git diff --cached --quiet; then echo "version.json без изменений"; else
             git commit -m "version.json: ${VER}"
-            git push
+            # в репозитории могли появиться новые коммиты, пока шла сборка: подтягиваем их и пробуем снова
+            ok=0
+            for i in 1 2 3 4; do
+              if git pull --rebase -X theirs origin main && git push; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+            if [ "$ok" = 1 ]; then echo "version.json обновлён"; else echo "version.json не обновлён (не критично: приложение берёт версию из Releases)"; fi
           fi
