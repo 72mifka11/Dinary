@@ -1,7 +1,7 @@
 {
-  "version": "7.5.9",
+  "version": "7.6.1",
   "url": "https://github.com/72mifka11/Dinary/releases/latest/download/Dinary.apk",
   "notes": [
-    "Тема Material: новый интерфейс; загрузка темы стала плавнее и дольше"
+    "Исправлена двойная загрузка темы, убрана полоса прокрутки, выпуск обновлений под паролем"
   ]
 }
