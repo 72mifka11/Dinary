@@ -1,7 +1,7 @@
 {
-  "version": "7.8.2",
+  "version": "7.8.3",
   "url": "https://github.com/72mifka11/Dinary/releases/latest/download/Dinary.apk",
   "notes": [
-    "Выбор темы больше не сбрасывает прокрутку; 5 новых тем в стиле систем (HyperOS, Windows, macOS, Android, Ubuntu)"
+    "Цветные сворачиваемые разделы на вкладке «Тема» с анимацией; новые стили HyperOS, Стекло и Контур со своими загрузками"
   ]
 }
